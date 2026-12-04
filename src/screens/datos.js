@@ -86,6 +86,7 @@ ${sec('Datos')}
   <div class="sub-box"><div class="card-title">Actualizar precios${info('precios', 'Cómo se actualizan los precios')}</div><div class="note">*al importar el CSV de DEGIRO los precios se actualizan solos</div><a class="btn-o block" href="#/datos/precios">Editar precios a mano</a></div>
 </section>
 <a class="card link-card" href="#/datos/movimientos"><span><strong>Movimientos importados</strong><span class="note">*todo lo guardado, también traspasos y ahorro</span></span><span aria-hidden="true">›</span></a>
+<a class="card link-card" href="#/datos/fuentes"><span><strong>Fuentes</strong><span class="note">*estudios sobre la tasa de retiro segura (regla del 4 %)</span></span><span aria-hidden="true">›</span></a>
 ${sec('Protección')}
 <section class="card stack-sm">
   <div class="card-title">Seguridad</div>

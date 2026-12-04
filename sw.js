@@ -1,8 +1,8 @@
 // Caché mínima para que la app abra sin conexión. Al cambiar archivos, subir VERSION aquí y en src/version.js (con la fecha).
-const VERSION = 'v21';
+const VERSION = 'v22';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'src/styles.css', 'src/main.js', 'src/router.js', 'src/storage.js', 'src/version.js',
-  'src/screens/index.js', 'src/screens/html.js', 'src/screens/lock.js', 'src/screens/datos.js', 'src/screens/ui.js', 'src/screens/gastos.js', 'src/screens/clasificar.js', 'src/screens/presupuesto.js', 'src/screens/movimientos.js', 'src/screens/categorias.js', 'src/screens/ingresos.js', 'src/screens/ahorro.js', 'src/screens/importados.js', 'src/screens/objetivo.js', 'src/screens/cartera.js', 'src/screens/precios.js', 'src/screens/meta.js', 'src/screens/resumen.js',
+  'src/screens/index.js', 'src/screens/html.js', 'src/screens/lock.js', 'src/screens/datos.js', 'src/screens/ui.js', 'src/screens/gastos.js', 'src/screens/clasificar.js', 'src/screens/presupuesto.js', 'src/screens/movimientos.js', 'src/screens/categorias.js', 'src/screens/ingresos.js', 'src/screens/ahorro.js', 'src/screens/importados.js', 'src/screens/objetivo.js', 'src/screens/cartera.js', 'src/screens/precios.js', 'src/screens/meta.js', 'src/screens/resumen.js', 'src/screens/fuentes.js',
   'src/core/analysis.js', 'src/core/backup.js', 'src/core/catedit.js', 'src/core/categories.js', 'src/core/classify.js', 'src/core/crypto.js', 'src/core/format.js',
   'src/core/model.js', 'src/core/money.js', 'src/core/savings.js', 'src/core/independence.js', 'src/core/summary.js', 'src/core/portfolio.js', 'src/core/session.js', 'src/core/store.js',
   'src/core/csv/dates.js', 'src/core/csv/decode.js', 'src/core/csv/degiro.js', 'src/core/csv/detect.js', 'src/core/csv/import.js', 'src/core/csv/parse.js', 'src/core/csv/revolut.js', 'src/core/csv/revolutFund.js'

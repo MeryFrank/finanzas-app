@@ -314,3 +314,9 @@ li.act { flex-direction: column; gap: 2px; align-items: flex-start; } li.act .ac
 /* Campo oculto a la vista pero visible para el llavero (usuario fijo de la contraseña). */
 .vh { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; opacity: 0; }
 .note.version { text-align: center; margin-top: 12px; }
+
+/* Datos › Fuentes */
+.src-list { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; color: #1f3d34; display: grid; gap: 6px; }
+.src-table { border-collapse: collapse; font-size: 13px; width: 100%; min-width: 300px; }
+.src-table th, .src-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.src-table th:first-child, .src-table td:first-child { text-align: left; white-space: normal; }
