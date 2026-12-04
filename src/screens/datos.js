@@ -1,4 +1,5 @@
 import { esc } from './html.js';
+import { userField, BACKUP_USER } from './lock.js';
 import { infoBtn, infoSheet, sheet } from './ui.js';
 import { nextReview } from './presupuesto.js';
 import { SOURCES, LOCK_OPTIONS } from '../core/store.js';
@@ -22,12 +23,12 @@ const bkSheet = (ui, d) => {
   const msg = `${ui.backupMsg ? `<p class="okmsg" role="status">${esc(ui.backupMsg)}</p>` : ''}${ui.backupError ? `<p class="error" role="alert">${esc(ui.backupError)}</p>` : ''}`;
   if (ui.datosSheet === 'export') {
     return sheet('Exportar copia', `<p class="sheet-text">Se cifra con la contraseña que elijas y se descarga como archivo. Guárdalo en iCloud Drive; sin la contraseña no se puede abrir.</p>
-<form class="stack" data-form="backup"><label>Contraseña de la copia<input name="password" type="password" autocomplete="new-password" minlength="8" required></label><button class="btn" type="submit">Crear copia</button></form>
+<form class="stack" data-form="backup">${userField(BACKUP_USER)}<label>Contraseña de la copia<input name="password" type="password" autocomplete="new-password" minlength="8" required></label><button class="btn" type="submit">Crear copia</button></form>
 ${ui.backupReady ? `<button class="btn secondary" data-action="save-backup">Guardar «${esc(ui.backupReady.name)}»</button>` : ''}${msg}`, { label: 'Exportar copia' });
   }
   return sheet('Restaurar copia', `<p class="sheet-text">Elige el archivo de la copia y escribe su contraseña. Sustituye todos los datos actuales.</p>
 <form class="stack" data-form="restore"><label class="btn secondary file">Elegir copia para restaurar<input type="file" accept=".finanzas,application/json" data-action="pick-restore" hidden></label>
-${ui.restoreFile ? `<p class="note">Archivo: ${esc(ui.restoreFile.name)}</p><label>Contraseña de la copia<input name="password" type="password" autocomplete="current-password" required></label>
+${ui.restoreFile ? `<p class="note">Archivo: ${esc(ui.restoreFile.name)}</p>${userField(BACKUP_USER)}<label>Contraseña de la copia<input name="password" type="password" autocomplete="current-password" required></label>
 ${ui.restoreStep === 1 ? '<p class="warn">Esto sustituye todos los datos actuales. ¿Estás segura?</p><button class="btn danger" type="submit">Sí, restaurar</button>' : '<button class="btn" type="submit">Restaurar</button>'}` : ''}</form>${msg}`, { label: 'Restaurar copia' });
 };
 

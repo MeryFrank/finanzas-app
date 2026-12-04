@@ -1,27 +1,37 @@
 /**
  * Reglas de clasificación por palabra clave en la descripción.
  * Las reglas las crea la usuaria (la app las recuerda en los datos cifrados); el código no trae ninguna.
- * @typedef {{pattern:string, categoryId:string, kind?:'gasto'|'ingreso'}} Rule  (sin kind = gasto)
+ * @typedef {{pattern:string, categoryId:string|null, kind?:'gasto'|'ingreso'|'traspaso'|'reembolso-compartido'|'ahorro-inversion'}} Rule  (sin kind = gasto)
  */
 
+/** Clasificaciones que no cuentan como gasto ni ingreso (también se recuerdan como regla). */
+export const MOVE_KINDS = ['traspaso', 'reembolso-compartido', 'ahorro-inversion'];
+
 /**
- * Asigna categoría a los gastos sin categoría. Gana la regla de patrón más largo.
- * No toca traspasos, reembolsos compartidos ni movimientos ya clasificados.
+ * Aplica las reglas: categoría a los gastos sin categoría y clasificación a los pendientes ("sin clasificar").
+ * Gana la regla de patrón más largo. No toca movimientos ya clasificados.
  * @param {import('./model.js').Movement[]} movements
  * @param {Rule[]} rules
- * @returns {import('./model.js').Movement[]} copias con la categoría aplicada
+ * @returns {import('./model.js').Movement[]} copias con la regla aplicada
  */
 export function applyRules(movements, rules) {
   const sorted = [...rules].filter((r) => r.pattern.trim()).sort((a, b) => b.pattern.length - a.pattern.length);
   return movements.map((m) => {
     if (m.categoryId) return m;
     const gasto = m.kind === 'gasto' || m.kind === 'devolucion';
-    const ingreso = m.kind === 'por-revisar' && m.amountCents > 0;
-    if (!gasto && !ingreso) return m;
+    const pendiente = m.kind === 'por-revisar';
+    if (!gasto && !pendiente) return m;
+    const fits = (r) => {
+      const k = r.kind || 'gasto';
+      if (gasto) return k === 'gasto';
+      if (k === 'ingreso') return m.amountCents > 0;
+      return MOVE_KINDS.includes(k);
+    };
     const d = m.description.toLowerCase();
-    const hit = sorted.find((r) => d.includes(r.pattern.toLowerCase()) && ((r.kind || 'gasto') === 'ingreso') === ingreso);
+    const hit = sorted.find((r) => d.includes(r.pattern.toLowerCase()) && fits(r));
     if (!hit) return m;
-    return ingreso ? { ...m, kind: 'ingreso', categoryId: hit.categoryId } : { ...m, categoryId: hit.categoryId };
+    if (gasto) return { ...m, categoryId: hit.categoryId };
+    return hit.kind === 'ingreso' ? { ...m, kind: 'ingreso', categoryId: hit.categoryId } : { ...m, kind: hit.kind, categoryId: null };
   });
 }
 
@@ -35,7 +45,7 @@ export const needsReview = (m) => m.kind === 'por-revisar' || (m.kind === 'gasto
 
 /**
  * Clasifica un movimiento y todos los que estén pendientes con la misma descripción y la misma fuente.
- * Si es un gasto o un ingreso, la app recuerda la descripción como regla para los próximos extractos.
+ * La app recuerda la descripción como regla para los próximos extractos (gasto, ingreso, traspaso, reembolso o ahorro).
  * No modifica `data`: devuelve una copia.
  * @param {import('./store.js').AppData} data
  * @param {string} key clave del movimiento
@@ -54,7 +64,8 @@ export function classifyMovement(data, key, choice) {
   });
   let rules = data.rules;
   const pattern = target.description.trim().toLowerCase();
-  if ((choice.kind === 'gasto' || choice.kind === 'ingreso') && pattern && !rules.some((r) => r.pattern === pattern && (r.kind || 'gasto') === choice.kind)) rules = [...rules, { pattern, categoryId: choice.categoryId, kind: choice.kind }];
+  const learn = choice.kind === 'gasto' || choice.kind === 'ingreso' || MOVE_KINDS.includes(choice.kind);
+  if (learn && pattern && !rules.some((r) => r.pattern === pattern && (r.kind || 'gasto') === choice.kind)) rules = [...rules, { pattern, categoryId: choice.categoryId ?? null, kind: choice.kind }];
   return { data: { ...data, movements, rules }, affected };
 }
 
@@ -83,4 +94,18 @@ export function renameMovement(data, key, name) {
   const v = String(name || '').trim().slice(0, 80);
   if (v && v !== m.description) names[key] = v; else delete names[key];
   return { ...data, names };
+}
+
+/**
+ * Arreglo único al abrir datos antiguos: antes, el dinero que entraba por transferencia o "Pago de ..." en la cuenta
+ * se daba por traspaso o reembolso sin preguntar, así que una nómina no salía en Ingresos. Esos movimientos vuelven a
+ * "sin clasificar" para decidirlo una vez (la app recuerda la elección). No toca nada de lo clasificado a mano.
+ * @param {import('./store.js').AppData} d
+ */
+export function reviewIncoming(d) {
+  if (d.fixes && d.fixes.incomingReview) return d;
+  const auto = (m) => m.source === 'revolut-account' && m.amountCents > 0 && !m.categoryId &&
+    ((m.kind === 'traspaso' && /^recargas$|^topup$/i.test(m.rawType) && /^(pago de|payment from) /i.test(m.description)) ||
+     (m.kind === 'reembolso-compartido' && /^transferir$|^transfer$/i.test(m.rawType) && /^(transferencia de|transfer from) /i.test(m.description)));
+  return { ...d, movements: d.movements.map((m) => (auto(m) ? { ...m, kind: 'por-revisar' } : m)), fixes: { ...(d.fixes || {}), incomingReview: true } };
 }

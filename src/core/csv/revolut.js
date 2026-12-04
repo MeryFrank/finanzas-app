@@ -96,11 +96,14 @@ export function parseRevolutAccount(rows) {
     let categoryId = null;
     if (net === 0) kind = 'ignorar';
     else if (currency !== 'EUR') kind = 'por-revisar'; // no se puede sumar con euros
-    else if (t === 'recargas') kind = /^pago de |^payment from |apple pay|google pay|recarga|top.?up/.test(d) ? 'traspaso' : 'por-revisar';
+    // Recarga con tarjeta propia = traspaso. Un "Pago de ..." es dinero que entra de otra persona o empresa (la nómina, por ejemplo)
+    // o de una cuenta propia: lo decide la usuaria y la app recuerda la elección para los siguientes extractos.
+    else if (t === 'recargas') kind = /apple pay|google pay|recarga|top.?up/.test(d) && !/^pago de |^payment from /.test(d) ? 'traspaso' : 'por-revisar';
     else if (t === 'transferir') {
       if (/^to [a-z]{3}$/.test(d)) kind = 'traspaso'; // pago de la tarjeta de crédito
       else if (/fondos? monetarios?|flexible cash funds?|money market/.test(d)) kind = 'ahorro-inversion';
-      else if (/^transferencia (a|de) |^transfer (to|from) /.test(d)) kind = 'reembolso-compartido';
+      else if (net < 0 && /^transferencia a |^transfer to /.test(d)) kind = 'reembolso-compartido';
+      // una transferencia recibida (nómina, bizum, devolución de un amigo...) queda sin clasificar
     } else if (t === 'pago con tarjeta' || t === 'pago de revolut') kind = net < 0 ? 'gasto' : 'por-revisar';
     else if (t === 'reembolso de tarjeta') kind = 'devolucion';
     else if (t === 'cobro') { kind = 'gasto'; categoryId = 'comisiones'; }

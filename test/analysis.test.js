@@ -81,7 +81,7 @@ test('pendientes: por revisar y gastos sin categoría, el más reciente primero'
   assert.deepEqual(pendingMovements(sample()).map((m) => m.key), ['i', 'f']);
 });
 
-test('clasificar: aplica a los pendientes iguales y aprende la regla (gastos e ingresos; un traspaso no)', () => {
+test('clasificar: aplica a los pendientes iguales y aprende la regla (también traspasos)', () => {
   const d = emptyData();
   d.movements = [
     mv('1', '2026-11-01', -1000, { description: 'Tienda X' }),
@@ -100,7 +100,10 @@ test('clasificar: aplica a los pendientes iguales y aprende la regla (gastos e i
   assert.equal(next[0].categoryId, 'regalos');
   const t = classifyMovement(d, '4', { kind: 'traspaso' });
   assert.equal(t.data.movements[3].kind, 'traspaso');
-  assert.equal(t.data.rules.length, 0); // un traspaso no crea regla
+  assert.deepEqual(t.data.rules, [{ pattern: 'otra', categoryId: null, kind: 'traspaso' }]);
+  const n2 = applyRules([mv('6', '2026-12-02', 9000, { description: 'OTRA', kind: 'por-revisar' }), mv('7', '2026-12-02', -900, { description: 'Otra' })], t.data.rules);
+  assert.equal(n2[0].kind, 'traspaso'); // un pendiente igual se clasifica solo
+  assert.equal(n2[1].kind, 'gasto'); // un gasto no se convierte en traspaso
   assert.throws(() => classifyMovement(d, 'nope', { kind: 'traspaso' }));
 });
 

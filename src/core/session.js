@@ -4,7 +4,7 @@ import { createVault, openVault, seal } from './crypto.js';
 import { emptyData, validateData, ingest, LOCK_OPTIONS, DEFAULT_LOCK_MINUTES } from './store.js';
 import { importCsv } from './csv/import.js';
 import { SOURCES } from './store.js';
-import { applyRules, classifyMovement, reclassifyMovement, renameMovement } from './classify.js';
+import { applyRules, reviewIncoming, classifyMovement, reclassifyMovement, renameMovement } from './classify.js';
 import { recordSnapshot } from './portfolio.js';
 import { setTipo, addCategory, deleteCategory } from './catedit.js';
 import { exportBackup, restoreBackup, backupFileName } from './backup.js';
@@ -52,7 +52,7 @@ export class Session {
     if (this.status !== 'new') throw new Error('Ya hay datos guardados');
     if (password.length < MIN_PASSWORD) throw new Error(`La contraseña necesita al menos ${MIN_PASSWORD} caracteres`);
     if (password !== confirm) throw new Error('Las contraseñas no coinciden');
-    const data = emptyData();
+    const data = { ...emptyData(), fixes: { incomingReview: true } };
     const { envelope, vault } = await createVault(password, data, { iterations: this.iterations });
     await this.storage.save(envelope);
     Object.assign(this, { envelope, vault, data, status: 'open' });
@@ -63,7 +63,7 @@ export class Session {
     if (this.status !== 'locked') throw new Error('No hay nada que desbloquear');
     const { data, vault } = await openVault(password, this.envelope);
     validateData(data);
-    Object.assign(this, { data, vault, status: 'open' });
+    Object.assign(this, { data: reviewIncoming(data), vault, status: 'open' });
     this.touch();
   }
 
@@ -221,7 +221,7 @@ export class Session {
   /** Sustituye los datos actuales por los de la copia. */
   async restore(password, fileText) {
     this.touch();
-    this.data = await restoreBackup(password, fileText);
+    this.data = reviewIncoming(await restoreBackup(password, fileText));
     await this.save();
   }
 }

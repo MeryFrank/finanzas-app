@@ -310,3 +310,6 @@ label.chk { min-height: 40px; font-size: 14px; } label.chk input { width: 20px; 
 .bk-t { margin: 0; font-size: 14px; line-height: 1.5; color: #1f3d34; }
 .bk-b { display: flex; gap: 8px; } .bk-b .btn { flex: 1; }
 li.act { flex-direction: column; gap: 2px; align-items: flex-start; } li.act .act-t { font-size: 14px; overflow-wrap: anywhere; } li.act span:last-child { text-align: left; font-size: 12px; }
+
+/* Campo oculto a la vista pero visible para el llavero (usuario fijo de la contraseña). */
+.vh { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; opacity: 0; }

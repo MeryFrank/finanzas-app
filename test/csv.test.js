@@ -53,7 +53,7 @@ test('cuenta: tipos de movimiento y no completados', () => {
   assert.equal(r.ok, true);
   assert.equal(r.skipped.pending, 1);
   assert.deepEqual(r.movements.map((m) => m.kind), [
-    'traspaso', 'gasto', 'reembolso-compartido', 'traspaso', 'ahorro-inversion', 'devolucion', 'ignorar', 'gasto'
+    'por-revisar', 'gasto', 'reembolso-compartido', 'traspaso', 'ahorro-inversion', 'devolucion', 'ignorar', 'gasto'
   ]);
   assert.equal(r.movements[7].categoryId, 'comisiones');
 });

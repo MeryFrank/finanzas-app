@@ -55,6 +55,7 @@ export const SCREEN_SOURCES = {
  * @property {Record<string,string>} names nombres que ha puesto la usuaria a movimientos (clave del movimiento -> nombre)
  * @property {string|null} budgetSavedAt cuándo se guardó el presupuesto (para la revisión cada 6 meses)
  * @property {{lockMinutes:number}} settings bloqueo automático: minutos sin usar la app (también en segundo plano)
+ * @property {Record<string,boolean>} [fixes] arreglos únicos ya aplicados a datos antiguos
  * @property {{file:string,newRows:number,at:string}[]} activity solo nombre del archivo y filas, nunca contenido
  */
 
