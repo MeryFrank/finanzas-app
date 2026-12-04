@@ -1,5 +1,5 @@
 // Caché mínima para que la app abra sin conexión. Al cambiar archivos, subir VERSION aquí y en src/version.js (con la fecha).
-const VERSION = 'v20';
+const VERSION = 'v21';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'src/styles.css', 'src/main.js', 'src/router.js', 'src/storage.js', 'src/version.js',
   'src/screens/index.js', 'src/screens/html.js', 'src/screens/lock.js', 'src/screens/datos.js', 'src/screens/ui.js', 'src/screens/gastos.js', 'src/screens/clasificar.js', 'src/screens/presupuesto.js', 'src/screens/movimientos.js', 'src/screens/categorias.js', 'src/screens/ingresos.js', 'src/screens/ahorro.js', 'src/screens/importados.js', 'src/screens/objetivo.js', 'src/screens/cartera.js', 'src/screens/precios.js', 'src/screens/meta.js', 'src/screens/resumen.js',

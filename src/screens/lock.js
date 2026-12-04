@@ -21,7 +21,6 @@ const error = (msg) => (msg ? `<p class="error" role="alert">${esc(msg)}</p>` : 
 export const setupScreen = (msg) => `
 <form class="card stack" data-form="setup">
   <h2>Crea tu contraseña</h2>
-  <p class="note">*protege todos tus datos en este dispositivo; si la olvidas no se pueden recuperar, así que guarda también una copia de seguridad</p>
   ${standalone() ? '' : '<p class="warn">*ábrela siempre desde el icono de la pantalla de inicio (Compartir › Añadir a pantalla de inicio): Safari guarda los datos aparte y los borra si pasas 7 días sin entrar</p>'}
   <p class="note">*si ya tenías contraseña y ves esta pantalla, este sitio no tiene tus datos: crea una y restaura tu copia en Datos</p>
   ${userField(APP_USER)}
