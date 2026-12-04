@@ -1,7 +1,6 @@
-import { columnIndex, norm } from './detect.js';
+import { columnIndex, norm, pick } from './detect.js';
 import { parseCents } from '../money.js';
-
-const ISO_DATE = /^(\d{4}-\d{2}-\d{2})/;
+import { parseDate } from './dates.js';
 const cell = (row, i) => (i == null ? '' : String(row[i] ?? '').trim());
 
 /** Añade sufijo #n a claves repetidas dentro del mismo archivo. */
@@ -28,7 +27,7 @@ export function parseRevolutCard(rows) {
     const end = cell(row, ix['completed date']);
     const amount = parseCents(cell(row, ix['amount']));
     const fee = parseCents(cell(row, ix['fee'])) ?? 0;
-    const date = (start.match(ISO_DATE) || [])[1];
+    const date = parseDate(start);
     if (!date || amount === null) { skipped.invalid++; continue; }
     if (!end) { skipped.pending++; continue; }
     const type = cell(row, ix.type);
@@ -55,47 +54,63 @@ export function parseRevolutCard(rows) {
   return { movements, skipped };
 }
 
+/** Tipos de la app en inglés -> su nombre en la app en español. */
+const TYPE_ES = {
+  card_payment: 'pago con tarjeta', transfer: 'transferir', topup: 'recargas', card_refund: 'reembolso de tarjeta', fee: 'cobro'
+};
+
 /**
- * Revolut - Cuenta bancaria (cabecera en español):
- * Tipo, Producto, Fecha de inicio, Fecha de finalización, Descripción, Importe, Comisión, Divisa, State, Saldo.
+ * Revolut - Cuenta bancaria. Cabecera en español:
+ * Tipo, Producto, Fecha de inicio, Fecha de finalización, Descripción, Importe, Comisión, Divisa, State (o Estado), Saldo.
+ * O en inglés: Type, Product, Started Date, Completed Date, Description, Amount, Fee, Currency, State, Balance.
  * @param {string[][]} rows
  */
 export function parseRevolutAccount(rows) {
   const ix = columnIndex(rows[0]);
+  const col = {
+    tipo: pick(ix, 'tipo', 'type'),
+    start: pick(ix, 'fecha de inicio', 'started date'),
+    desc: pick(ix, 'descripcion', 'description'),
+    importe: pick(ix, 'importe', 'amount'),
+    comision: pick(ix, 'comision', 'fee'),
+    divisa: pick(ix, 'divisa', 'currency'),
+    state: pick(ix, 'state', 'estado'),
+    saldo: pick(ix, 'saldo', 'balance')
+  };
   const skipped = { pending: 0, invalid: 0 };
   const movements = [];
   for (const row of rows.slice(1)) {
-    const start = cell(row, ix['fecha de inicio']);
-    const amount = parseCents(cell(row, ix.importe));
-    const fee = parseCents(cell(row, ix.comision)) ?? 0;
-    const date = (start.match(ISO_DATE) || [])[1];
+    const start = cell(row, col.start);
+    const amount = parseCents(cell(row, col.importe));
+    const fee = parseCents(cell(row, col.comision)) ?? 0;
+    const date = parseDate(start);
     if (!date || amount === null) { skipped.invalid++; continue; }
-    if (!/^(completado|completed)$/i.test(cell(row, ix.state))) { skipped.pending++; continue; }
-    const type = cell(row, ix.tipo);
-    const description = cell(row, ix.descripcion);
-    const currency = (cell(row, ix.divisa) || 'EUR').toUpperCase();
+    if (!/^(completado|completed)$/i.test(cell(row, col.state))) { skipped.pending++; continue; }
+    const type = cell(row, col.tipo);
+    const description = cell(row, col.desc);
+    const currency = (cell(row, col.divisa) || 'EUR').toUpperCase();
     const net = amount - fee;
-    const t = norm(type);
+    const t = TYPE_ES[norm(type)] || norm(type);
     const d = norm(description);
     let kind = 'por-revisar';
     let categoryId = null;
     if (net === 0) kind = 'ignorar';
     else if (currency !== 'EUR') kind = 'por-revisar'; // no se puede sumar con euros
-    else if (t === 'recargas') kind = /^pago de |apple pay|recarga/.test(d) ? 'traspaso' : 'por-revisar';
+    else if (t === 'recargas') kind = /^pago de |^payment from |apple pay|google pay|recarga|top.?up/.test(d) ? 'traspaso' : 'por-revisar';
     else if (t === 'transferir') {
       if (/^to [a-z]{3}$/.test(d)) kind = 'traspaso'; // pago de la tarjeta de crédito
-      else if (/fondos? monetarios?/.test(d)) kind = 'ahorro-inversion';
-      else if (/^transferencia (a|de) /.test(d)) kind = 'reembolso-compartido';
+      else if (/fondos? monetarios?|flexible cash funds?|money market/.test(d)) kind = 'ahorro-inversion';
+      else if (/^transferencia (a|de) |^transfer (to|from) /.test(d)) kind = 'reembolso-compartido';
     } else if (t === 'pago con tarjeta' || t === 'pago de revolut') kind = net < 0 ? 'gasto' : 'por-revisar';
     else if (t === 'reembolso de tarjeta') kind = 'devolucion';
     else if (t === 'cobro') { kind = 'gasto'; categoryId = 'comisiones'; }
     movements.push({
-      key: ['revolut-account', start, description, cell(row, ix.importe), cell(row, ix.saldo)].join('|'),
+      key: ['revolut-account', start, description, cell(row, col.importe), cell(row, col.saldo)].join('|'),
       source: 'revolut-account',
       date,
       description,
       amountCents: net,
-      balanceCents: parseCents(cell(row, ix.saldo)),
+      balanceCents: parseCents(cell(row, col.saldo)),
       currency,
       kind,
       categoryId,

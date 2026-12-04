@@ -11,7 +11,8 @@ test('fecha con mes abreviado en español, incluido "sept"', () => {
   assert.deepEqual(parseFundDate('5 ene 2026, 12:00:00'), { date: '2026-01-05', time: '12:00:00' });
   assert.deepEqual(parseFundDate('9 dic 2025, 23:59:59'), { date: '2025-12-09', time: '23:59:59' });
   assert.equal(parseFundDate('31 xyz 2026, 1:00:00'), null);
-  assert.equal(parseFundDate('2026-09-27'), null);
+  assert.deepEqual(parseFundDate('27/09/2026 2:25'), { date: '2026-09-27', time: '02:25:00' }); // tras pasar por Excel
+  assert.equal(parseFundDate('sin fecha'), null);
 });
 
 test('detecta el fondo monetario por la cabecera', () => {

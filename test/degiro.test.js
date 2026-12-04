@@ -17,7 +17,9 @@ test('detecta los tres formatos de DEGIRO por la cabecera y no los confunde con 
 
 test('dmyToIso', () => {
   assert.equal(dmyToIso('05-10-2026'), '2026-10-05');
-  assert.equal(dmyToIso('2026-10-05'), null);
+  assert.equal(dmyToIso('05/10/2026'), '2026-10-05'); // tras pasar por Excel
+  assert.equal(dmyToIso('31-02-2026'), null);
+  assert.equal(dmyToIso('texto'), null);
 });
 
 test('cartera: posiciones por ISIN, efectivo aparte y valores en euros', () => {

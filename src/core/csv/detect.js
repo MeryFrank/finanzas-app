@@ -11,7 +11,14 @@ const FORMATS = [
   {
     id: 'revolut-account',
     label: 'Revolut - Cuenta bancaria',
-    required: ['tipo', 'producto', 'fecha de inicio', 'descripcion', 'importe', 'comision', 'divisa', 'state', 'saldo'],
+    required: ['tipo', 'producto', 'fecha de inicio', 'descripcion', 'importe', 'comision', 'divisa', ['state', 'estado'], 'saldo'],
+    forbidden: []
+  },
+  {
+    // Misma cuenta con la app en inglés (sin muestra real: probado con datos inventados).
+    id: 'revolut-account',
+    label: 'Revolut - Cuenta bancaria',
+    required: ['type', 'product', 'started date', 'description', 'amount', 'fee', 'currency', 'state', 'balance'],
     forbidden: []
   },
   {
@@ -47,7 +54,22 @@ const FORMATS = [
 export function detectFormat(headerRow) {
   const h = headerRow.map(norm);
   for (const f of FORMATS) {
-    if (f.required.every((c) => h.includes(c)) && f.forbidden.every((c) => !h.includes(c))) return { id: f.id, label: f.label };
+    const has = (c) => (Array.isArray(c) ? c.some((x) => h.includes(x)) : h.includes(c));
+    if (f.required.every(has) && f.forbidden.every((c) => !h.includes(c))) return { id: f.id, label: f.label };
+  }
+  return null;
+}
+
+/**
+ * Busca la cabecera en las primeras filas: a veces el archivo empieza con una línea extra
+ * (por ejemplo "sep=;" de Excel, o un título). Devuelve la posición de la cabecera y su formato.
+ * @param {string[][]} rows
+ * @returns {{at:number, format:{id:string,label:string}}|null}
+ */
+export function findHeader(rows, maxLook = 10) {
+  for (let i = 0; i < Math.min(rows.length, maxLook); i++) {
+    const format = detectFormat(rows[i]);
+    if (format) return { at: i, format };
   }
   return null;
 }
@@ -58,4 +80,7 @@ export function columnIndex(headerRow) {
   headerRow.forEach((c, i) => { if (!(norm(c) in idx)) idx[norm(c)] = i; });
   return idx;
 }
+
+/** Posición de la primera columna que exista entre varios nombres posibles (idiomas de la app). */
+export const pick = (ix, ...names) => { for (const n of names) if (n in ix) return ix[n]; return undefined; };
 export { norm };

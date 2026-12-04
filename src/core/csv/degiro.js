@@ -1,10 +1,10 @@
 import { columnIndex, norm } from './detect.js';
 import { parseAmount, parseCents } from '../money.js';
+import { parseDate } from './dates.js';
 
 const cell = (row, i) => (i == null || i < 0 ? '' : String(row[i] ?? '').trim());
-const DMY = /^(\d{2})-(\d{2})-(\d{4})$/;
-/** dd-mm-aaaa -> AAAA-MM-DD (o null) */
-export const dmyToIso = (s) => { const m = String(s).match(DMY); return m ? `${m[3]}-${m[2]}-${m[1]}` : null; };
+/** dd-mm-aaaa (o dd/mm/aaaa si el archivo pasó por Excel) -> AAAA-MM-DD (o null) */
+export const dmyToIso = (s) => parseDate(s);
 const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 
 /**

@@ -26,6 +26,9 @@ export function freshnessText(f, nowIso) {
 /** Texto de resultado de una importación. */
 export function importMessage(r) {
   if (!r.ok) return `${r.file}: ${r.error}`;
-  if (r.format === 'degiro-portfolio') return `${r.file}: ${r.label} · ${r.added} posiciones actualizadas`;
-  return `${r.file}: ${r.label} · ${r.added} nuevos, ${r.already} ya estaban`;
+  const bad = (r.skipped && r.skipped.invalid) || 0;
+  const pend = (r.skipped && r.skipped.pending) || 0;
+  const extra = `${pend ? ` · ${pend} sin completar (no se cuentan)` : ''}${bad ? ` · ${bad} ${bad === 1 ? 'fila no se pudo leer' : 'filas no se pudieron leer'} (fecha o importe)` : ''}`;
+  if (r.format === 'degiro-portfolio') return `${r.file}: ${r.label} · ${r.added} posiciones actualizadas${extra}`;
+  return `${r.file}: ${r.label} · ${r.added} nuevos, ${r.already} ya estaban${extra}`;
 }

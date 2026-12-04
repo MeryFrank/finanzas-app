@@ -1,5 +1,5 @@
 import { parseCsv } from './parse.js';
-import { detectFormat } from './detect.js';
+import { findHeader } from './detect.js';
 import { parseRevolutCard, parseRevolutAccount } from './revolut.js';
 import { parseRevolutFund } from './revolutFund.js';
 import { parseDegiroPortfolio, parseDegiroTransactions, parseDegiroStatement } from './degiro.js';
@@ -16,7 +16,10 @@ const DEGIRO = {
 
 /** Separador de la cabecera: coma, punto y coma o tabulador (según cómo se exporte o abra el archivo). */
 export function detectSeparator(text) {
-  const first = String(text ?? '').replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0];
+  const lines = String(text ?? '').replace(/^\uFEFF/, '').split(/\r?\n/, 5);
+  const hint = (lines[0] || '').match(/^"?sep=(.)/i);
+  if (hint) return hint[1];
+  const first = lines.find((l) => l.trim() !== '') || '';
   const count = (c) => first.split(c).length - 1;
   return [',', ';', '\t'].reduce((best, c) => (count(c) > count(best) ? c : best), ',');
 }
@@ -27,10 +30,16 @@ export function detectSeparator(text) {
  * @returns {{ok:true, format:{id:string,label:string}, movements?:import('../model.js').Movement[], positions?:import('./degiro.js').Position[], cashCents?:number|null, trades?:import('./degiro.js').Trade[], events?:(import('./degiro.js').InvestmentEvent|import('./revolutFund.js').FundEvent)[], skipped:Object} | {ok:false, error:string}}
  */
 export function importCsv(text) {
-  const rows = parseCsv(text, detectSeparator(text));
-  if (rows.length === 0) return { ok: false, error: 'El archivo está vacío.' };
-  const format = detectFormat(rows[0]);
-  if (!format) return { ok: false, error: 'No reconozco este formato de CSV.' };
+  const all = parseCsv(text, detectSeparator(text));
+  if (all.length === 0) return { ok: false, error: 'El archivo está vacío.' };
+  const found = findHeader(all);
+  if (!found) {
+    // Solo los nombres de las columnas de la primera fila (nunca datos), para saber qué formato es.
+    const cols = all[0].map((c) => c.trim()).filter(Boolean).slice(0, 12).join(', ');
+    return { ok: false, error: `No reconozco este formato de CSV. Columnas: ${cols.slice(0, 200)}` };
+  }
+  const { format } = found;
+  const rows = all.slice(found.at);
   if (format.id in DEGIRO) return { ok: true, format, ...DEGIRO[format.id](rows) };
   const { movements, skipped } = PARSERS[format.id](rows);
   return { ok: true, format, movements, skipped };

@@ -3,6 +3,7 @@ import { setupScreen, unlockScreen } from './screens/lock.js';
 import { parseHash } from './router.js';
 import { Session } from './core/session.js';
 import { browserStorage } from './storage.js';
+import { decodeCsv } from './core/csv/decode.js';
 import { freshness } from './core/store.js';
 import { freshnessText } from './core/format.js';
 import { parseBudget } from './screens/presupuesto.js';
@@ -130,7 +131,7 @@ document.addEventListener('change', async (ev) => {
     if (!files.length) return;
     ui.busy = 'Importando…'; render();
     try {
-      ui.results = await session.importFiles(await Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() }))));
+      ui.results = await session.importFiles(await Promise.all(files.map(async (f) => ({ name: f.name, text: decodeCsv(await f.arrayBuffer()) }))));
     } catch (e) { ui.results = [{ file: '', ok: false, error: fail(e) }]; }
     ui.busy = ''; render();
   } else if (el.dataset.action === 'lock-minutes') {

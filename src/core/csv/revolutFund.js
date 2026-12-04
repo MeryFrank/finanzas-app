@@ -1,5 +1,6 @@
 import { columnIndex, norm } from './detect.js';
 import { parseAmount } from '../money.js';
+import { parseDateTime } from './dates.js';
 
 const cell = (row, i) => (i == null ? '' : String(row[i] ?? '').trim());
 
@@ -15,7 +16,7 @@ const MONTHS = {
  */
 export function parseFundDate(text) {
   const m = String(text).trim().match(/^(\d{1,2})\s+([a-zA-Záéíóú]+)\.?\s+(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
-  if (!m) return null;
+  if (!m) { const o = parseDateTime(text); return o ? { date: o.date, time: o.time || '00:00:00' } : null; } // si el archivo pasó por Excel
   const mon = MONTHS[norm(m[2])];
   if (!mon) return null;
   const p = (n) => String(n).padStart(2, '0');

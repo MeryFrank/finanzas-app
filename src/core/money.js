@@ -10,10 +10,13 @@
  * @returns {number|null} entero escalado, o null si está vacío o no es un número
  */
 export function parseAmount(text, decimals = 2) {
-  let s = String(text ?? '').replace(/\s/g, '');
+  // Fuera espacios (también los duros que pone Excel), el símbolo o código de divisa y el signo menos tipográfico.
+  let s = String(text ?? '').replace(/\s/g, '').replace(/[\u2212\u2012\u2013\u2014]/g, '-').replace(/^([+-]?)(?:€|EUR|\$|USD|£|GBP)/i, '$1').replace(/(?:€|EUR|\$|USD|£|GBP)$/i, '');
   if (s === '') return null;
   let sign = 1;
-  if (s[0] === '-') { sign = -1; s = s.slice(1); } else if (s[0] === '+') { s = s.slice(1); }
+  if (/^\(.*\)$/.test(s)) { sign = -1; s = s.slice(1, -1); } // (12,34) = negativo, como en contabilidad
+  else if (s.endsWith('-') && s.length > 1) { sign = -1; s = s.slice(0, -1); } // 12,34-
+  if (s[0] === '-') { sign = -sign; s = s.slice(1); } else if (s[0] === '+') { s = s.slice(1); }
   const dots = (s.match(/\./g) || []).length;
   const commas = (s.match(/,/g) || []).length;
   let decSep = null;

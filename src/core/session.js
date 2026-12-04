@@ -108,7 +108,7 @@ export class Session {
       if (!r.ok) { out.push({ file: f.name, ok: false, error: r.error }); continue; }
       const res = ingest(data, r, f.name, this.now());
       data = res.data;
-      out.push({ file: f.name, ok: true, format: r.format.id, label: SOURCES[r.format.id] || r.format.label, added: res.summary.added, already: res.summary.already });
+      out.push({ file: f.name, ok: true, format: r.format.id, label: SOURCES[r.format.id] || r.format.label, added: res.summary.added, already: res.summary.already, skipped: r.skipped || {} });
     }
     if (data !== this.data) { this.data = { ...data, movements: applyRules(data.movements, data.rules) }; await this.save(); }
     return out;
