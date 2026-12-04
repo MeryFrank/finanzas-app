@@ -313,3 +313,4 @@ li.act { flex-direction: column; gap: 2px; align-items: flex-start; } li.act .ac
 
 /* Campo oculto a la vista pero visible para el llavero (usuario fijo de la contraseña). */
 .vh { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; opacity: 0; }
+.note.version { text-align: center; margin-top: 12px; }

@@ -1,5 +1,8 @@
 import { esc } from './html.js';
 import { MIN_PASSWORD } from '../core/session.js';
+import { versionText } from '../version.js';
+
+const versionLine = () => `<p class="note version">${versionText()}</p>`;
 
 /**
  * Usuario fijo y oculto: así el llavero del iPhone guarda UNA sola entrada para la app y la rellena siempre,
@@ -27,7 +30,8 @@ export const setupScreen = (msg) => `
   <p class="note">*mínimo ${MIN_PASSWORD} caracteres</p>
   ${error(msg)}
   <button class="btn" type="submit">Crear y entrar</button>
-</form>`;
+</form>${versionLine()}`;
+
 
 /** Datos cifrados ya existentes: pedir la contraseña. */
 export const unlockScreen = (msg) => `
@@ -37,4 +41,4 @@ export const unlockScreen = (msg) => `
   <label>Contraseña<input name="password" type="password" autocomplete="current-password" enterkeyhint="go" required autofocus></label>
   ${error(msg)}
   <button class="btn" type="submit">Entrar</button>
-</form>`;
+</form>${versionLine()}`;

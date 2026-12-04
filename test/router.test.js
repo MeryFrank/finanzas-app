@@ -29,3 +29,12 @@ test('el service worker precarga todos los módulos de src/ (si no, la app no ab
   const files = walk(`${root}src`).map((p) => p.slice(root.length)).filter((p) => p.endsWith('.js') || p.endsWith('.css'));
   for (const f of files) assert.ok(sw.includes(`'${f}'`), `falta en sw.js: ${f}`);
 });
+
+test('la versión que se ve en la pantalla de contraseña coincide con la del service worker', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { VERSION, UPDATED, versionText } = await import('../src/version.js');
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.ok(sw.includes(`const VERSION = '${VERSION}';`), 'sube VERSION a la vez en sw.js y en src/version.js');
+  assert.match(UPDATED, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(versionText('v19', '2026-12-04'), 'Versión 19 · actualizada el 4 de diciembre de 2026');
+});

@@ -31,6 +31,7 @@ Modelo aprobado: se guarda la subcategoría detallada (32 de gasto, 5 de ingreso
 Además cada subcategoría de gasto tiene un **tipo** aparte: Fijo, Variable necesario o Discrecional. El tipo solo se edita en Datos > Categorías (no en Gastos ni en Ingresos); ahí también se crean categorías nuevas. Los cambios de tipo y las categorías nuevas se guardan en los datos cifrados, no en el código.
 
 ## Cosas a tener en cuenta al modificar el código
+- **Versión:** en cada cambio que se publique, subir `VERSION` en `sw.js` y en `src/version.js` y poner la fecha en `UPDATED`. Se ve en gris bajo la pantalla de contraseña.
 - **Ventas en DEGIRO:** por ahora no habrá ventas. El lector asume que una venta trae la cantidad negativa, pero no está comprobado con un extracto real. Si algún día hay ventas, verificarlo (y cómo afectan al coste medio) antes de fiarse.
 - **Fondo monetario de Revolut:** el saldo es el capital en participaciones (compras − ventas); el rendimiento pagado menos la comisión es rendimiento de la inversión. Reinvertir o retirar rendimiento es mover dinero, no rendimiento nuevo.
 - **Dividendos en dólares (DEGIRO):** se pasan a euros con el tipo de cambio de las filas de cambio de divisa del mismo día o de los 3 siguientes; si no hay, el importe en euros queda sin calcular.
