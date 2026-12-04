@@ -27,7 +27,7 @@ const bkSheet = (ui, d) => {
 ${ui.backupReady ? `<button class="btn secondary" data-action="save-backup">Guardar «${esc(ui.backupReady.name)}»</button>` : ''}${msg}`, { label: 'Exportar copia' });
   }
   return sheet('Restaurar copia', `<p class="sheet-text">Elige el archivo de la copia y escribe su contraseña. Sustituye todos los datos actuales.</p>
-<form class="stack" data-form="restore"><label class="btn secondary file">Elegir copia para restaurar<input type="file" accept=".finanzas,application/json" data-action="pick-restore" hidden></label>
+<form class="stack" data-form="restore"><label class="btn secondary file">Elegir copia para restaurar<input type="file" data-action="pick-restore" hidden></label>
 ${ui.restoreFile ? `<p class="note">Archivo: ${esc(ui.restoreFile.name)}</p>${userField(BACKUP_USER)}<label>Contraseña de la copia<input name="password" type="password" autocomplete="current-password" required></label>
 ${ui.restoreStep === 1 ? '<p class="warn">Esto sustituye todos los datos actuales. ¿Estás segura?</p><button class="btn danger" type="submit">Sí, restaurar</button>' : '<button class="btn" type="submit">Restaurar</button>'}` : ''}</form>${msg}`, { label: 'Restaurar copia' });
 };
