@@ -1,0 +1,18 @@
+# Pasa las pruebas en cada propuesta de cambio y en cada subida a main.
+# Para que un fallo impida publicar, main tiene que exigir la comprobación "pruebas" (Settings > Rules).
+name: Pruebas
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - run: npm test

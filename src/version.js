@@ -1,6 +1,6 @@
 // Versión del código. Al cambiar archivos: subir VERSION aquí y en sw.js (una prueba comprueba que coinciden) y poner la fecha.
-export const VERSION = 'v22';
-export const UPDATED = '2026-12-04';
+export const VERSION = 'v23';
+export const UPDATED = '2026-12-24';
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 

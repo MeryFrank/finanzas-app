@@ -1,6 +1,9 @@
 // Piezas de interfaz comunes (misma apariencia que la maqueta). Todo texto externo pasa por esc().
 import { esc } from './html.js';
 
+/** De dónde viene un movimiento. */
+export const ORIGIN = { 'revolut-card': 'Tarjeta', 'revolut-account': 'Cuenta' };
+
 /** Importe en euros enteros: 1.234 € */
 export const eur = (cents) => (cents < 0 ? '-' : '') + Math.abs(Math.round(cents / 100)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
 /** Importe con céntimos: 1.234,56 € */

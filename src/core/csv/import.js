@@ -1,5 +1,6 @@
 import { parseCsv } from './parse.js';
-import { findHeader } from './detect.js';
+import { findHeader, columnIndex, pick } from './detect.js';
+import { redact } from '../redact.js';
 import { parseRevolutCard, parseRevolutAccount } from './revolut.js';
 import { parseRevolutFund } from './revolutFund.js';
 import { parseDegiroPortfolio, parseDegiroTransactions, parseDegiroStatement } from './degiro.js';
@@ -24,13 +25,21 @@ export function detectSeparator(text) {
   return [',', ';', '\t'].reduce((best, c) => (count(c) > count(best) ? c : best), ',');
 }
 
+/** Quita IBAN y números de tarjeta de la descripción antes de que se use para nada (ni para guardar ni para la clave). */
+function withoutAccounts(rows) {
+  const at = pick(columnIndex(rows[0]), 'descripcion', 'description');
+  if (at === undefined) return rows;
+  return rows.map((row, i) => (i === 0 || row[at] === undefined ? row : row.map((c, j) => (j === at ? redact(c) : c))));
+}
+
 /**
  * Lee un CSV, detecta el formato por la cabecera y devuelve los movimientos.
  * @param {string} text contenido del archivo
  * @returns {{ok:true, format:{id:string,label:string}, movements?:import('../model.js').Movement[], positions?:import('./degiro.js').Position[], cashCents?:number|null, trades?:import('./degiro.js').Trade[], events?:(import('./degiro.js').InvestmentEvent|import('./revolutFund.js').FundEvent)[], skipped:Object} | {ok:false, error:string}}
  */
 export function importCsv(text) {
-  const all = parseCsv(text, detectSeparator(text));
+  let all;
+  try { all = parseCsv(text, detectSeparator(text)); } catch (e) { return { ok: false, error: e.message }; }
   if (all.length === 0) return { ok: false, error: 'El archivo está vacío.' };
   const found = findHeader(all);
   if (!found) {
@@ -39,53 +48,8 @@ export function importCsv(text) {
     return { ok: false, error: `No reconozco este formato de CSV. Columnas: ${cols.slice(0, 200)}` };
   }
   const { format } = found;
-  const rows = all.slice(found.at);
+  const rows = withoutAccounts(all.slice(found.at));
   if (format.id in DEGIRO) return { ok: true, format, ...DEGIRO[format.id](rows) };
   const { movements, skipped } = PARSERS[format.id](rows);
   return { ok: true, format, movements, skipped };
-}
-
-/**
- * Separa los movimientos nuevos de los que ya estaban (al reimportar un periodo solapado).
- * @param {Iterable<string>} existingKeys
- * @param {import('../model.js').Movement[]} movements
- */
-export function dedupe(existingKeys, movements) {
-  const known = new Set(existingKeys);
-  const nuevos = [];
-  const duplicados = [];
-  for (const m of movements) (known.has(m.key) ? duplicados : nuevos).push(m);
-  return { nuevos, duplicados };
-}
-
-/**
- * Entrada del registro de actividad: solo el nombre del archivo y cuántas filas son nuevas, nunca el contenido.
- * @param {string} fileName
- * @param {number} newRows
- */
-export const activityEntry = (fileName, newRows) => ({ file: String(fileName), newRows });
-
-/**
- * Comprueba la continuidad de saldos: saldo anterior + importe = saldo siguiente.
- * Acepta extractos en orden cronológico ascendente o descendente.
- * @param {import('../model.js').Movement[]} movements en el orden del archivo
- * @returns {{ok:boolean, breaks:number, checked:number}}
- */
-export function checkBalances(movements) {
-  const run = (list) => {
-    let breaks = 0;
-    let checked = 0;
-    for (let i = 1; i < list.length; i++) {
-      const a = list[i - 1];
-      const b = list[i];
-      if (a.balanceCents == null || b.balanceCents == null) continue;
-      checked++;
-      if (a.balanceCents + b.amountCents !== b.balanceCents) breaks++;
-    }
-    return { breaks, checked };
-  };
-  const asc = run(movements);
-  const desc = run([...movements].reverse());
-  const best = asc.breaks <= desc.breaks ? asc : desc;
-  return { ok: best.breaks === 0, breaks: best.breaks, checked: best.checked };
 }

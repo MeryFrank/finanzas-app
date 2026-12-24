@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseCsv } from '../src/core/csv/parse.js';
 import { parseAmount, parseCents, formatEuros } from '../src/core/money.js';
 import { detectFormat } from '../src/core/csv/detect.js';
-import { importCsv, dedupe, checkBalances, activityEntry } from '../src/core/csv/import.js';
+import { importCsv } from '../src/core/csv/import.js';
 import { applyRules, needsReview } from '../src/core/classify.js';
 import { INCOME_CATEGORIES, INCOME_GROUPS } from '../src/core/categories.js';
 import { CARD_CSV, ACCOUNT_CSV } from './fixtures/revolut.js';
@@ -71,30 +71,11 @@ test('formato desconocido y archivo vacío devuelven error claro', () => {
   assert.equal(importCsv('').ok, false);
 });
 
-test('reimportar un periodo solapado no duplica movimientos', () => {
-  const first = importCsv(ACCOUNT_CSV).movements;
-  const known = first.slice(0, 5).map((m) => m.key);
-  const { nuevos, duplicados } = dedupe(known, first);
-  assert.equal(duplicados.length, 5);
-  assert.equal(nuevos.length, first.length - 5);
-});
-
 test('filas idénticas dentro de un archivo conservan claves distintas', () => {
   const row = 'Pago con tarjeta,Actual,2026-10-02 12:00:00,2026-10-03 08:00:00,Cafeteria Imaginaria,-3.50,0.00,EUR,COMPLETADO,496.50';
   const csv = [ACCOUNT_CSV.split('\n')[0], row, row].join('\n');
   const keys = importCsv(csv).movements.map((m) => m.key);
   assert.equal(new Set(keys).size, 2);
-});
-
-test('cuadre de saldos: correcto, en orden inverso y roto', () => {
-  const ms = importCsv(ACCOUNT_CSV).movements;
-  assert.equal(checkBalances(ms).ok, true);
-  assert.equal(checkBalances([...ms].reverse()).ok, true);
-  const broken = ms.map((m, i) => (i === 3 ? { ...m, balanceCents: m.balanceCents + 100 } : m));
-  const res = checkBalances(broken);
-  assert.equal(res.ok, false);
-  assert.ok(res.breaks >= 1);
-  assert.equal(checkBalances(importCsv(CARD_CSV).movements).ok, true);
 });
 
 test('reglas: gana el patrón más largo y no toca traspasos', () => {
@@ -109,10 +90,6 @@ test('reglas: gana el patrón más largo y no toca traspasos', () => {
   assert.equal(ms[0].categoryId, null); // no muta la entrada
   assert.equal(needsReview(out[1]), true); // gasto sin categoría
   assert.equal(needsReview(out[0]), false);
-});
-
-test('registro de actividad: solo nombre de archivo y filas nuevas', () => {
-  assert.deepEqual(Object.keys(activityEntry('extracto.csv', 7)).sort(), ['file', 'newRows']);
 });
 
 test('catálogo de ingresos: 5 categorías en 2 grupos', () => {

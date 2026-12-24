@@ -1,3 +1,4 @@
+import { normText } from './text.js';
 // Catálogo de categorías. Se guarda la subcategoría detallada; la app muestra el grupo (anillos) y el tipo.
 // Modelo aprobado: 8 grupos del Excel -> 32 subcategorías de gasto, más una etiqueta "tipo" aparte.
 // El tipo solo se edita en Datos > Categorías (no en Gastos ni en Ingresos). Los cambios del usuario
@@ -103,8 +104,7 @@ export function validateNewCategory(c, existing) {
   if (!name) return 'Escribe un nombre';
   if (!(c.group in EXPENSE_GROUPS)) return 'Elige un grupo';
   if (!(c.tipo in TIPOS)) return 'Elige un tipo';
-  const norm = (s) => s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  if (existing.some((e) => norm(e.name) === norm(name))) return 'Esa categoría ya existe';
+  if (existing.some((e) => normText(e.name) === normText(name))) return 'Esa categoría ya existe';
   return null;
 }
 

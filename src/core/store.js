@@ -2,6 +2,7 @@
 // Cada importación añade solo lo nuevo (por clave), las fotos (posiciones) se sustituyen y se anota cuándo se actualizó cada fuente.
 
 import { recordSnapshot } from './portfolio.js';
+import { redact } from './redact.js';
 export const DATA_VERSION = 1;
 export const STALE_DAYS = 30;
 
@@ -158,7 +159,7 @@ export function ingest(data, result, fileName, nowIso) {
     throw new Error('Formato no soportado');
   }
   d.imports[id] = { lastImportAt: nowIso, lastDataDate };
-  d.activity = [{ file: String(fileName), newRows: added, at: nowIso }, ...d.activity].slice(0, 200);
+  d.activity = [{ file: redact(fileName), newRows: added, at: nowIso }, ...d.activity].slice(0, 200);
   return { data: d, summary: { source: id, added, already } };
 }
 
