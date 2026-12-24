@@ -1,14 +1,13 @@
 // Datos › Movimientos importados: todo lo que hay guardado (también traspasos y pasos a ahorro), solo para consultar.
 import { esc } from './html.js';
-import { eur2, periodControls } from './ui.js';
+import { normText as norm } from '../core/text.js';
+import { eur2, periodControls, ORIGIN } from './ui.js';
 import { yearOf, monthOf, yearsWithData, MONTHS_SHORT } from '../core/analysis.js';
 import { expenseCatalog, INCOME_CATEGORIES } from '../core/categories.js';
 
 const KIND = { gasto: 'Gasto', devolucion: 'Devolución', ingreso: 'Ingreso', traspaso: 'Traspaso', 'reembolso-compartido': 'Reembolso compartido', 'ahorro-inversion': 'Ahorro o inversión', 'por-revisar': 'Sin clasificar', ignorar: 'Sin efecto' };
 const FILTERS = [['all', 'Todos'], ['gasto', 'Gastos'], ['ingreso', 'Ingresos'], ['otros', 'Traspasos y ahorro'], ['por-revisar', 'Sin clasificar']];
-const ORIGIN = { 'revolut-card': 'Tarjeta', 'revolut-account': 'Cuenta' };
 const LIMIT = 300;
-const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 const state = (ctx) => ctx.ui.imp || (ctx.ui.imp = { kind: 'all', q: '', year: null, month: null });
 const matches = (m, k) => k === 'all' || (k === 'gasto' ? m.kind === 'gasto' || m.kind === 'devolucion' : k === 'ingreso' ? m.kind === 'ingreso' : k === 'por-revisar' ? m.kind === 'por-revisar' : !['gasto', 'devolucion', 'ingreso', 'por-revisar'].includes(m.kind));

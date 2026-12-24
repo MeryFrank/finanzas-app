@@ -1,5 +1,5 @@
 // Detecta el formato por la cabecera, nunca por el nombre del archivo.
-const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+import { normText as norm } from '../text.js';
 
 const FORMATS = [
   {

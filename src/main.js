@@ -19,8 +19,15 @@ nav.innerHTML = SCREENS.map((s) =>
 
 const session = new Session({ storage: browserStorage });
 // Estado de las pantallas (solo en memoria). `visit` cambia cada vez que se navega.
-const ui = { visit: 0, results: [], busy: '', backupMsg: '', backupError: '', backupReady: null, restoreFile: null, restoreStep: 0, lockError: '' };
+const cleanUi = () => ({ visit: 0, results: [], busy: '', backupMsg: '', backupError: '', backupReady: null, restoreFile: null, restoreStep: 0, lockError: '' });
+let ui = cleanUi();
 let pendingBackup = null;
+
+/** Al bloquear se tira el estado de las pantallas: guarda descripciones, importes y búsquedas. */
+function forgetScreens() {
+  ui = { ...cleanUi(), visit: ui.visit + 1, lockError: ui.lockError };
+  pendingBackup = null;
+}
 
 const route = () => parseHash(location.hash, ids);
 const makeCtx = () => ({ session, nowIso: new Date().toISOString(), ui, route: route() });
@@ -31,6 +38,8 @@ function render() {
   app.classList.toggle('locked', !open);
   $('back').hidden = true; $('above').hidden = true; $('sheet').innerHTML = '';
   if (!open) {
+    forgetScreens();
+    $('above').textContent = '';
     $('title').textContent = 'Finanzas';
     $('sub').textContent = '';
     $('screen').innerHTML = session.status === 'new' ? setupScreen(ui.lockError) : session.status === 'locked' ? unlockScreen(ui.lockError) : '';
@@ -57,6 +66,8 @@ function render() {
 }
 
 const fail = (e) => (e && e.message) || 'Algo ha fallado';
+/** Muestra el error donde se vea: en la pantalla de contraseña si la app se ha bloqueado, o en la hoja abierta. */
+const showError = (e) => { if (session.status === 'open') ui.backupError = fail(e); else ui.lockError = fail(e); };
 
 // --- Formularios y botones (delegación de eventos) ---
 document.addEventListener('submit', async (ev) => {
@@ -82,6 +93,10 @@ document.addEventListener('submit', async (ev) => {
       Object.keys(EXPENSE_GROUPS).forEach((g) => { budget[g] = parseBudget(v['b-' + g]); });
       await session.setBudget(budget);
       ui.presupuesto = { ...(ui.presupuesto || {}), saved: true };
+    } else if (form.dataset.form === 'password') {
+      ui.backupError = ''; ui.backupMsg = '';
+      await session.changePassword(v.current, v.password, v.confirm);
+      ui.backupMsg = 'Contraseña cambiada. Haz una copia nueva: las anteriores se abren con la contraseña que tenían.';
     } else if (form.dataset.form === 'backup') {
       ui.backupError = ''; ui.backupMsg = '';
       pendingBackup = await session.makeBackup(v.password);
@@ -94,7 +109,7 @@ document.addEventListener('submit', async (ev) => {
     }
   } catch (e) {
     if (['setup', 'unlock'].includes(form.dataset.form)) ui.lockError = fail(e);
-    else { ui.backupError = fail(e); ui.restoreStep = 0; }
+    else { showError(e); ui.restoreStep = 0; }
   }
   render();
 });
@@ -122,7 +137,7 @@ document.addEventListener('change', async (ev) => {
   const el = ev.target;
   if (el.dataset.search !== undefined || el.dataset.change !== undefined) {
     const screen = SCREENS.find((x) => x.id === route().id);
-    try { if (screen.act && await screen.act(el.dataset.change || 'search', el, makeCtx())) render(); } catch (e) { ui.backupError = fail(e); render(); }
+    try { if (screen.act && await screen.act(el.dataset.change || 'search', el, makeCtx())) render(); } catch (e) { showError(e); render(); }
     return;
   }
   if (el.dataset.action === 'import') {
@@ -132,10 +147,10 @@ document.addEventListener('change', async (ev) => {
     ui.busy = 'Importando…'; render();
     try {
       ui.results = await session.importFiles(await Promise.all(files.map(async (f) => ({ name: f.name, text: decodeCsv(await f.arrayBuffer()) }))));
-    } catch (e) { ui.results = [{ file: '', ok: false, error: fail(e) }]; }
+    } catch (e) { if (session.status === 'open') ui.results = [{ file: 'Importación', ok: false, error: fail(e) }]; else ui.lockError = fail(e); }
     ui.busy = ''; render();
   } else if (el.dataset.action === 'lock-minutes') {
-    try { await session.setLockMinutes(Number(el.value)); } catch (e) { ui.backupError = fail(e); }
+    try { await session.setLockMinutes(Number(el.value)); } catch (e) { showError(e); }
     render();
   } else if (el.dataset.action === 'pick-restore') {
     ui.restoreFile = el.files[0] || null; ui.restoreStep = 0; ui.backupError = ''; ui.backupMsg = ''; render();
@@ -148,7 +163,7 @@ document.addEventListener('click', async (ev) => {
     const screen = SCREENS.find((s) => s.id === route().id);
     try {
       if (screen.act && await screen.act(act.dataset.act, act, makeCtx())) render();
-    } catch (e) { ui.backupError = fail(e); render(); }
+    } catch (e) { showError(e); render(); }
     return;
   }
   const b = ev.target.closest('[data-action]');
@@ -160,7 +175,7 @@ document.addEventListener('click', async (ev) => {
       if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
       else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
       ui.backupMsg = 'Copia guardada'; pendingBackup = null; ui.backupReady = null;
-    } catch (e) { if (e.name !== 'AbortError') ui.backupError = fail(e); }
+    } catch (e) { if (e.name !== 'AbortError') showError(e); }
     render();
   }
 });

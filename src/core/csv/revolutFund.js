@@ -1,8 +1,7 @@
 import { columnIndex, norm } from './detect.js';
 import { parseAmount } from '../money.js';
 import { parseDateTime } from './dates.js';
-
-const cell = (row, i) => (i == null ? '' : String(row[i] ?? '').trim());
+import { cell } from './cell.js';
 
 // Meses abreviados tal como salen en el extracto (en español, con "sept" de cuatro letras) y sus equivalentes en inglés.
 const MONTHS = {

@@ -1,5 +1,6 @@
 import { esc } from './html.js';
-import { userField, BACKUP_USER } from './lock.js';
+import { userField, APP_USER, BACKUP_USER } from './lock.js';
+import { MIN_PASSWORD } from '../core/session.js';
 import { infoBtn, infoSheet, sheet } from './ui.js';
 import { nextReview } from './presupuesto.js';
 import { SOURCES, LOCK_OPTIONS } from '../core/store.js';
@@ -9,7 +10,7 @@ import { shortDate, importMessage } from '../core/format.js';
  * @param {{session:import('../core/session.js').Session, nowIso:string, ui:{results:any[], busy?:string, backupMsg?:string, backupError?:string, backupReady?:{name:string}|null, restoreStep?:number}}} ctx
  */
 export const DATOS_INFO = {
-  importar: { t: 'Importar CSV', what: 'Un CSV es el archivo de movimientos que descargas desde la app de cada plataforma. La app lo lee y añade los movimientos nuevos, sin duplicar los que ya tenía.', how: 'Lee fecha, descripción e importe de cada línea, aplica tus reglas de categorización y deja en "por revisar" lo que no reconoce. No lee ni guarda números de cuenta.' },
+  importar: { t: 'Importar CSV', what: 'Un CSV es el archivo de movimientos que descargas desde la app de cada plataforma. La app lo lee y añade los movimientos nuevos, sin duplicar los que ya tenía.', how: 'Lee fecha, descripción e importe de cada línea, aplica tus reglas de categorización y deja en "por revisar" lo que no reconoce. De los IBAN y números de tarjeta que reconoce en la descripción guarda solo los 4 últimos dígitos.' },
   precios: { t: 'Actualizar precios', what: 'La app no consulta páginas web: trabaja sin conexión para proteger tus datos. Los precios se actualizan al importar el CSV de posiciones de DEGIRO, que trae el valor de cada una, o a mano posición por posición.', how: '' },
   ipc: { t: 'IPC anual', what: 'El índice de precios al consumo del país donde resides. Lo escribes una vez al año y la app lo usa como inflación en el escenario real de Meta.', how: 'Solo hay que escribir el porcentaje; no hace falta archivo.' },
   objetivo: { t: 'Objetivo de cartera', what: 'El peso que quieres que tenga la renta fija en tu cartera. El resto es renta variable. Con él, Cartera calcula cuánto te falta para llegar y en cuántos meses (con tu aportación mensual).', how: 'Renta variable = 100 % − renta fija. La app compara este objetivo con el peso real de tu cartera.' },
@@ -21,9 +22,18 @@ export const DATOS_INFO = {
 
 const bkSheet = (ui, d) => {
   const msg = `${ui.backupMsg ? `<p class="okmsg" role="status">${esc(ui.backupMsg)}</p>` : ''}${ui.backupError ? `<p class="error" role="alert">${esc(ui.backupError)}</p>` : ''}`;
+  if (ui.datosSheet === 'password') {
+    return sheet('Cambiar contraseña', `<p class="sheet-text">Una frase de cuatro o cinco palabras es más segura y más fácil de recordar. Si la olvidas, nadie puede recuperar tus datos.</p>
+<form class="stack" data-form="password">${userField(APP_USER)}
+  <label>Contraseña actual<input name="current" type="password" autocomplete="current-password" required></label>
+  <label>Contraseña nueva<input name="password" type="password" autocomplete="new-password" minlength="${MIN_PASSWORD}" required></label>
+  <label>Repite la contraseña nueva<input name="confirm" type="password" autocomplete="new-password" required></label>
+  <p class="note">*mínimo ${MIN_PASSWORD} caracteres</p>
+  <button class="btn" type="submit">Cambiar contraseña</button></form>${msg}`, { label: 'Cambiar contraseña' });
+  }
   if (ui.datosSheet === 'export') {
     return sheet('Exportar copia', `<p class="sheet-text">Se cifra con la contraseña que elijas y se descarga como archivo. Guárdalo en iCloud Drive; sin la contraseña no se puede abrir.</p>
-<form class="stack" data-form="backup">${userField(BACKUP_USER)}<label>Contraseña de la copia<input name="password" type="password" autocomplete="new-password" minlength="8" required></label><button class="btn" type="submit">Crear copia</button></form>
+<form class="stack" data-form="backup">${userField(BACKUP_USER)}<label>Contraseña de la copia<input name="password" type="password" autocomplete="new-password" minlength="${MIN_PASSWORD}" required></label><p class="note">*mínimo ${MIN_PASSWORD} caracteres</p><button class="btn" type="submit">Crear copia</button></form>
 ${ui.backupReady ? `<button class="btn secondary" data-action="save-backup">Guardar «${esc(ui.backupReady.name)}»</button>` : ''}${msg}`, { label: 'Exportar copia' });
   }
   return sheet('Restaurar copia', `<p class="sheet-text">Elige el archivo de la copia y escribe su contraseña. Sustituye todos los datos actuales.</p>
@@ -93,7 +103,8 @@ ${sec('Protección')}
   <label class="obj-row"><span class="lbl">Bloqueo automático${info('bloqueo', 'Qué es el bloqueo automático')}</span>
     <select data-action="lock-minutes" style="width:auto">${LOCK_OPTIONS.map((m) => `<option value="${m}"${m === d.settings.lockMinutes ? ' selected' : ''}>${m === 60 ? '1 hora' : m === 1 ? '1 minuto' : m + ' minutos'}</option>`).join('')}</select>
   </label>
-  <p class="note">*cifrado AES-256; no se guarda ningún número de cuenta, solo saldos y movimientos</p>
+  <p class="note">*cifrado AES-256; si un extracto trae un IBAN o un número de tarjeta en la descripción, se guardan solo los 4 últimos dígitos</p>
+  <button class="btn secondary" data-act="bk-open" data-kind="password">Cambiar contraseña</button>
 </section>
 <section class="card stack-sm">
   <div class="card-head"><span class="card-title">Copia de seguridad${info('copia', 'Qué es la copia de seguridad')}</span><span class="${bkOld ? 'pill-warn' : 'pill-ok'}">${bkOld ? 'Hace falta' : 'Al día'}</span></div>

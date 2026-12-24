@@ -46,6 +46,12 @@ export async function seal(vault, data) {
   return { header: vault.header, iv: b64(iv), data: b64(new Uint8Array(ct)) };
 }
 
+/** Descifra con la clave ya derivada (el archivo tiene que ser de la misma contraseña y sal). @param {Vault} vault @param {Envelope} envelope */
+export async function unseal(vault, envelope) {
+  const pt = await subtle().decrypt({ name: 'AES-GCM', iv: unb64(envelope.iv), additionalData: headerBytes(vault.header) }, vault.key, unb64(envelope.data));
+  return JSON.parse(dec.decode(pt));
+}
+
 /**
  * Descifra. Lanza "Contraseña incorrecta o archivo dañado" si la contraseña no es la correcta o si algo se ha modificado.
  * @param {string} password
@@ -56,9 +62,8 @@ export async function openVault(password, envelope) {
   const h = envelope && envelope.header;
   if (!h || h.v !== 1 || h.kdf !== 'PBKDF2-SHA256' || !Number.isInteger(h.iter) || h.iter < 1 || !envelope.iv || !envelope.data) throw new Error('Archivo no válido');
   try {
-    const key = await deriveKey(password, h.salt, h.iter);
-    const pt = await subtle().decrypt({ name: 'AES-GCM', iv: unb64(envelope.iv), additionalData: headerBytes(h) }, key, unb64(envelope.data));
-    return { data: JSON.parse(dec.decode(pt)), vault: { key, header: h } };
+    const vault = { key: await deriveKey(password, h.salt, h.iter), header: h };
+    return { data: await unseal(vault, envelope), vault };
   } catch (e) {
     throw new Error('Contraseña incorrecta o archivo dañado');
   }

@@ -1,7 +1,7 @@
 import { columnIndex, norm, pick } from './detect.js';
 import { parseCents } from '../money.js';
 import { parseDate } from './dates.js';
-const cell = (row, i) => (i == null ? '' : String(row[i] ?? '').trim());
+import { cell } from './cell.js';
 
 /** Añade sufijo #n a claves repetidas dentro del mismo archivo. */
 function uniqueKeys(movements) {

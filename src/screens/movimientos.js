@@ -1,12 +1,12 @@
 // Movimientos de gasto: filtros por mes, grupo y subcategoría, gráfico frente al presupuesto y lista con nombre editable y reclasificación.
 import { esc } from './html.js';
-import { eur, eur2, periodControls, sheet } from './ui.js';
+import { normText as norm } from '../core/text.js';
+import { eur, eur2, periodControls, sheet, ORIGIN } from './ui.js';
 import { gastosState, actGastos } from './gastos.js';
 import { pickerHtml, labelOf, parseChoice, NO_COUNT } from './clasificar.js';
 import { yearOf, monthOf, periodRange, spendOf, incomeOf, incomeGroupOf, yearsWithData, GROUP_STYLE, INCOME_STYLE, TIPO_COLOR, MONTHS_FULL, MONTHS_SHORT } from '../core/analysis.js';
 import { expenseCatalog, EXPENSE_GROUPS, INCOME_GROUPS, INCOME_CATEGORIES } from '../core/categories.js';
 
-const ORIGIN = { 'revolut-card': 'Tarjeta', 'revolut-account': 'Cuenta' };
 const CHART_H = 160;
 const EGIDS = Object.keys(EXPENSE_GROUPS);
 const IGIDS = Object.keys(INCOME_GROUPS);
@@ -46,7 +46,6 @@ export function renderMovimientos(ctx) {
   const selGroups = GIDS.filter((g) => st.sel[g]);
   const allOn = selGroups.length === GIDS.length;
   const inSel = (m) => st.sel[groupOf(m, byId, isI)] && (isI || !st.subOff[subOf(m, byId)]);
-  const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const q = norm(st.q).trim();
   const refined = !isI && selGroups.some((g) => catalog.some((c) => c.group === g && st.subOff[c.id]));
   const yearMovs = data.movements.filter((m) => valueOf(m) !== 0 && yearOf(m) === per.year && inSel(m));

@@ -1,6 +1,6 @@
 // Clasificar movimientos pendientes: elegir categoría (grupo › subcategoría), confirmar y aplicar a los iguales.
 import { esc } from './html.js';
-import { eur2, sheet } from './ui.js';
+import { eur2, sheet, ORIGIN } from './ui.js';
 import { pendingMovements, GROUP_STYLE, MONTHS_SHORT } from '../core/analysis.js';
 import { expenseCatalog, EXPENSE_GROUPS, INCOME_CATEGORIES, INCOME_GROUPS } from '../core/categories.js';
 import { needsReview, sameCount } from '../core/classify.js';
@@ -10,7 +10,6 @@ export const NO_COUNT = [
   ['reembolso-compartido', 'Reembolso compartido (bizum o transferencia)'],
   ['ahorro-inversion', 'Ahorro o inversión']
 ];
-const ORIGIN = { 'revolut-card': 'Tarjeta', 'revolut-account': 'Cuenta' };
 
 /** 'gasto:supermercado' -> {kind, categoryId} */
 export const parseChoice = (s) => { const [kind, id] = String(s).split(':'); return id ? { kind, categoryId: id } : { kind }; };

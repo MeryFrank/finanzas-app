@@ -17,6 +17,14 @@ PWA personal de finanzas, pensada primero para iPhone. Los datos viven cifrados 
 - Lógica pura en `src/core/` (sin DOM), pantallas en `src/screens/`, estilos en `src/styles.css`.
 - Cifrado previsto: Web Crypto, AES-256-GCM con clave derivada de la contraseña (PBKDF2 o Argon2) y sal distinta por archivo. La copia de seguridad es un archivo cifrado exportable y restaurable (`src/core/backup.js`, extensión `.finanzas`). Implementado en `src/core/crypto.js`: PBKDF2-SHA-256 con 600.000 iteraciones, sal nueva por archivo, IV nuevo en cada guardado y cabecera autenticada. La clave solo vive en memoria mientras la app está desbloqueada; la pantalla de bloqueo y el bloqueo automático por inactividad van en la capa de pantallas.
 
+## Guardado y seguridad
+- **Cambiar datos solo con `session.mutate()`**: pone los guardados en fila, no pisa lo que haya guardado otra pestaña y cambia la memoria solo si el disco ha guardado. Nunca asignar `session.data` a mano.
+- El estado de las pantallas (`ui`) se tira al bloquear. No guardar datos en variables de módulo.
+- `index.html` lleva una política de seguridad (CSP): solo código propio, sin `<script>` en línea ni conexiones a otras webs. No la debilites.
+- Las descripciones pasan por `redact()` antes de guardarse; si se añade un formato, comprobar que su columna de descripción también.
+- Contraseñas nuevas: mínimo 12 caracteres.
+- Un CSV con una comilla mal cerrada se rechaza entero: mejor no importar que perder filas sin avisar.
+
 ## Importación de CSV
 - Detectar el formato **por la cabecera**, nunca por el nombre del archivo (el idioma de la app cambia cabeceras y tipos).
 - Normalizar fecha, decimal (punto o coma) y signo; convertir cada fila al movimiento común.

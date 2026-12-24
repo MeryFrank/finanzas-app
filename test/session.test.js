@@ -18,7 +18,7 @@ test('primera vez: crear contraseña (mínimo y confirmación) y abrir', async (
   const { s } = mk();
   await s.start();
   assert.equal(s.status, 'new');
-  await assert.rejects(() => s.create('corta', 'corta'), /al menos 8/);
+  await assert.rejects(() => s.create('corta', 'corta'), /al menos 12/);
   await assert.rejects(() => s.create('contraseña-larga', 'otra-distinta'), /no coinciden/);
   await s.create('contraseña-larga', 'contraseña-larga');
   assert.equal(s.status, 'open');
@@ -84,12 +84,12 @@ test('copia de seguridad desde la sesión y restauración sobre otra instalació
   const a = mk();
   await a.s.start(); await a.s.create('contraseña-larga', 'contraseña-larga');
   await a.s.importFiles([{ name: 'cuenta.csv', text: ACCOUNT_CSV }]);
-  const b = await a.s.makeBackup('clave-copia');
+  const b = await a.s.makeBackup('clave-de-copia');
   assert.equal(b.name, 'finanzas-copia-2026-11-08.finanzas');
   const nuevo = mk();
   await nuevo.s.start(); await nuevo.s.create('otra-contraseña', 'otra-contraseña');
   await assert.rejects(() => nuevo.s.restore('mala', b.text), /incorrecta/);
-  await nuevo.s.restore('clave-copia', b.text);
+  await nuevo.s.restore('clave-de-copia', b.text);
   assert.equal(nuevo.s.data.movements.length, 8);
 });
 
